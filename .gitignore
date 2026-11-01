@@ -1,0 +1,9 @@
+.venv/
+__pycache__/
+*.bc
+*.dSYM/
+*.o
+.DS_Store
+/vm
+/vm-san
+/build/
