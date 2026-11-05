@@ -4,9 +4,32 @@
 
 enum { STACK_MAX = 1024, LOCALS = 64, FIELDS = 2 };
 typedef enum {
-    HALT, CONST, TRUE, FALSE, NIL, DUP, POP, LOAD, STORE,
-    ADD, SUB, MUL, DIV, MOD, EQ, LT, GT, NOT, JMP, JZ,
-    NEW, GET, SET, PRINT, GC, OP_COUNT
+    HALT,
+    CONST,
+    TRUE,
+    FALSE,
+    NIL,
+    DUP,
+    POP,
+    LOAD,
+    STORE,
+    ADD,
+    SUB,
+    MUL,
+    DIV,
+    MOD,
+    EQ,
+    LT,
+    GT,
+    NOT,
+    JMP,
+    JZ,
+    NEW,
+    GET,
+    SET,
+    PRINT,
+    GC,
+    OP_COUNT
 } Op;
 
 typedef struct {
