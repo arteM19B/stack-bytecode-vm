@@ -18,3 +18,19 @@ void print_value(Value v) {
         break;
     }
 }
+
+bool equal(Value l, Value r) {
+    if (l.type != r.type)
+        return false;
+    switch (l.type) {
+    case V_NIL:
+        return true;
+    case V_BOOL:
+        return l.boolean == r.boolean;
+    case V_INT:
+        return l.number == r.number;
+    case V_OBJ:
+        return l.obj == r.obj;
+    }
+    return false;
+}

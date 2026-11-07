@@ -19,5 +19,6 @@ static inline Value integer(int32_t n) {
 static inline Value boolean(bool b) {
     return (Value){V_BOOL, .boolean = b};
 }
+bool equal(Value l, Value r);
 void print_value(Value v);
 #endif

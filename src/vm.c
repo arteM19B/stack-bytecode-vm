@@ -9,6 +9,47 @@ static void drop(Roots *r) {
     assign(&r->stack[--r->sp], (Value){0});
 }
 
+static const char *binary(Op op, Value l, Value r, Value *out) {
+    if (op == EQ) {
+        *out = boolean(equal(l, r));
+        return NULL;
+    }
+    if (l.type != V_INT || r.type != V_INT)
+        return "expected integers";
+    int64_t x = l.number, y = r.number, z;
+    if ((op == DIV || op == MOD) && !y)
+        return "division by zero";
+    switch (op) {
+    case ADD:
+        z = x + y;
+        break;
+    case SUB:
+        z = x - y;
+        break;
+    case MUL:
+        z = x * y;
+        break;
+    case DIV:
+        z = x / y;
+        break;
+    case MOD:
+        z = x % y;
+        break;
+    case LT:
+        *out = boolean(x < y);
+        return NULL;
+    case GT:
+        *out = boolean(x > y);
+        return NULL;
+    default:
+        return "invalid binary operator";
+    }
+    if (z < INT32_MIN || z > INT32_MAX)
+        return "integer overflow";
+    *out = integer((int32_t)z);
+    return NULL;
+}
+
 static const char *run(const Program *p, Roots *r, unsigned *ip) {
     Value *s = r->stack;
     while (*ip < p->count) {
@@ -47,6 +88,40 @@ static const char *run(const Program *p, Roots *r, unsigned *ip) {
                 assign(&r->locals[a], s[n - 1]);
             drop(r);
             continue;
+        case JMP:
+            *ip = a;
+            continue;
+        case NOT:
+        case JZ:
+            if (!n)
+                return "stack underflow";
+            if (s[n - 1].type != V_BOOL)
+                return "expected boolean";
+            if (ins.op == NOT)
+                s[n - 1].boolean = !s[n - 1].boolean;
+            else {
+                if (!s[n - 1].boolean)
+                    *ip = a;
+                drop(r);
+            }
+            continue;
+        case ADD:
+        case SUB:
+        case MUL:
+        case DIV:
+        case MOD:
+        case LT:
+        case GT:
+        case EQ: {
+            if (n < 2)
+                return "stack underflow";
+            const char *error = binary(ins.op, s[n - 2], s[n - 1], &result);
+            if (error)
+                return error;
+            drop(r);
+            drop(r);
+            break;
+        }
         default:
             return "unsupported opcode";
         }
