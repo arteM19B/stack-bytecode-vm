@@ -14,3 +14,10 @@ vm: $(SRC) $(HEADERS) Makefile
 
 clean:
 	rm -f vm vm-san examples/*.bc benchmarks/*.bc
+
+.PHONY: examples
+all: examples
+examples: $(patsubst %.asm,%.bc,$(wildcard examples/*.asm))
+
+%.bc: %.asm scripts/asm.py include/bytecode.h
+	$(PYTHON) scripts/asm.py $< -o $@

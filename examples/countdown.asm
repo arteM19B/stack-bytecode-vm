@@ -1,0 +1,14 @@
+CONST 3
+loop:
+DUP
+PRINT
+CONST 1
+SUB
+DUP
+CONST 0
+GT
+JZ done
+JMP loop
+done:
+POP
+HALT

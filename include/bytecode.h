@@ -43,4 +43,6 @@ typedef struct {
     Instruction *code;
 } Program;
 
+int load_program(const char *path, Program *p);
+void free_program(Program *p);
 #endif
