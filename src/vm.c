@@ -1,4 +1,4 @@
-#include "vm.h"
+#include "memory.h"
 #include <stdio.h>
 
 static void assign(Value *slot, Value value) {
@@ -50,7 +50,7 @@ static const char *binary(Op op, Value l, Value r, Value *out) {
     return NULL;
 }
 
-static const char *run(const Program *p, Roots *r, unsigned *ip) {
+static const char *run(const Program *p, Roots *r, Heap *h, unsigned *ip) {
     Value *s = r->stack;
     while (*ip < p->count) {
         Instruction ins = p->code[(*ip)++];
@@ -86,6 +86,31 @@ static const char *run(const Program *p, Roots *r, unsigned *ip) {
                 print_value(s[n - 1]);
             if (ins.op == STORE)
                 assign(&r->locals[a], s[n - 1]);
+            drop(r);
+            continue;
+        case NEW: {
+            if (n == STACK_MAX)
+                return "stack overflow";
+            Object *obj = allocate(h);
+            if (!obj)
+                return "out of heap memory";
+            result = (Value){V_OBJ, .obj = obj};
+            break;
+        }
+        case GET:
+            if (!n)
+                return "stack underflow";
+            if (s[n - 1].type != V_OBJ)
+                return "expected object";
+            assign(&s[n - 1], s[n - 1].obj->field[a]);
+            continue;
+        case SET:
+            if (n < 2)
+                return "stack underflow";
+            if (s[n - 2].type != V_OBJ)
+                return "expected object";
+            assign(&s[n - 2].obj->field[a], s[n - 1]);
+            drop(r);
             drop(r);
             continue;
         case JMP:
@@ -132,10 +157,16 @@ static const char *run(const Program *p, Roots *r, unsigned *ip) {
     return "missing HALT";
 }
 
-bool execute(const Program *p) {
+bool execute(const Program *p, size_t bytes) {
+    Heap heap;
+    if (!heap_init(&heap, bytes)) {
+        fprintf(stderr, "cannot initialize heap\n");
+        return false;
+    }
     Roots roots = {0};
     unsigned ip = 0;
-    const char *error = run(p, &roots, &ip);
+    const char *error = run(p, &roots, &heap, &ip);
+    heap_destroy(&heap);
     if (error)
         fprintf(stderr, "instruction %u: %s\n", ip ? ip - 1 : 0, error);
     return !error;

@@ -9,7 +9,7 @@ int main(int argc, char **argv) {
     Program p;
     if (!load_program(argv[1], &p))
         return 2;
-    bool ok = execute(&p);
+    bool ok = execute(&p, 1048576);
     free_program(&p);
     return ok ? 0 : 1;
 }
