@@ -1,12 +1,8 @@
 #include "memory.h"
 #include <stdio.h>
 
-static void assign(Value *slot, Value value) {
-    *slot = value;
-}
-
-static void drop(Roots *r) {
-    assign(&r->stack[--r->sp], (Value){0});
+static void drop(Heap *h, Roots *r) {
+    assign(h, &r->stack[--r->sp], (Value){0});
 }
 
 static const char *binary(Op op, Value l, Value r, Value *out) {
@@ -85,8 +81,11 @@ static const char *run(const Program *p, Roots *r, Heap *h, unsigned *ip) {
             if (ins.op == PRINT)
                 print_value(s[n - 1]);
             if (ins.op == STORE)
-                assign(&r->locals[a], s[n - 1]);
-            drop(r);
+                assign(h, &r->locals[a], s[n - 1]);
+            drop(h, r);
+            continue;
+        case GC:
+            collect(h);
             continue;
         case NEW: {
             if (n == STACK_MAX)
@@ -102,16 +101,16 @@ static const char *run(const Program *p, Roots *r, Heap *h, unsigned *ip) {
                 return "stack underflow";
             if (s[n - 1].type != V_OBJ)
                 return "expected object";
-            assign(&s[n - 1], s[n - 1].obj->field[a]);
+            assign(h, &s[n - 1], s[n - 1].obj->field[a]);
             continue;
         case SET:
             if (n < 2)
                 return "stack underflow";
             if (s[n - 2].type != V_OBJ)
                 return "expected object";
-            assign(&s[n - 2].obj->field[a], s[n - 1]);
-            drop(r);
-            drop(r);
+            assign(h, &s[n - 2].obj->field[a], s[n - 1]);
+            drop(h, r);
+            drop(h, r);
             continue;
         case JMP:
             *ip = a;
@@ -127,7 +126,7 @@ static const char *run(const Program *p, Roots *r, Heap *h, unsigned *ip) {
             else {
                 if (!s[n - 1].boolean)
                     *ip = a;
-                drop(r);
+                drop(h, r);
             }
             continue;
         case ADD:
@@ -143,8 +142,8 @@ static const char *run(const Program *p, Roots *r, Heap *h, unsigned *ip) {
             const char *error = binary(ins.op, s[n - 2], s[n - 1], &result);
             if (error)
                 return error;
-            drop(r);
-            drop(r);
+            drop(h, r);
+            drop(h, r);
             break;
         }
         default:
@@ -152,18 +151,19 @@ static const char *run(const Program *p, Roots *r, Heap *h, unsigned *ip) {
         }
         if (r->sp == STACK_MAX)
             return "stack overflow";
-        assign(&s[r->sp++], result);
+        assign(h, &s[r->sp++], result);
     }
     return "missing HALT";
 }
 
-bool execute(const Program *p, size_t bytes) {
+bool execute(const Program *p, const Collector *gc, size_t bytes) {
+    Roots roots = {0};
     Heap heap;
-    if (!heap_init(&heap, bytes)) {
+    if (!heap_init(&heap, &roots, gc, bytes)) {
         fprintf(stderr, "cannot initialize heap\n");
         return false;
     }
-    Roots roots = {0};
+
     unsigned ip = 0;
     const char *error = run(p, &roots, &heap, &ip);
     heap_destroy(&heap);
