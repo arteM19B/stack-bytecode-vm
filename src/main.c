@@ -4,7 +4,7 @@
 #include <string.h>
 
 static const Collector *lookup(const char *name) {
-    const Collector *all[] = {&baseline};
+    const Collector *all[] = {&mark_sweep};
     for (size_t i = 0; i < sizeof all / sizeof all[0]; i++)
         if (!strcmp(name, all[i]->name))
             return all[i];
@@ -13,7 +13,7 @@ static const Collector *lookup(const char *name) {
 
 int main(int argc, char **argv) {
     size_t bytes = 1048576;
-    const Collector *gc = &baseline;
+    const Collector *gc = &mark_sweep;
     const char *path = NULL;
     for (int i = 1; i < argc; i++) {
         const char *arg = argv[i];

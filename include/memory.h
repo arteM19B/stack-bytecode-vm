@@ -20,11 +20,11 @@ typedef struct {
 struct Heap {
     const Collector *gc;
     Roots *roots;
-    Object *arena, *space, *available;
+    Object *arena, *space, *available, *gray;
     size_t capacity, cursor, used;
 };
 
-extern const Collector baseline;
+extern const Collector mark_sweep;
 bool heap_init(Heap *h, Roots *roots, const Collector *gc, size_t bytes);
 void heap_destroy(Heap *h);
 void visit_roots(Heap *h, void (*visit)(Heap *, Value *));

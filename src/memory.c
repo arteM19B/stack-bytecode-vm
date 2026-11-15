@@ -1,8 +1,6 @@
 #include "memory.h"
 #include <stdlib.h>
 
-const Collector baseline = {.name = "baseline"};
-
 void visit_roots(Heap *h, void (*visit)(Heap *, Value *)) {
     Roots *r = h->roots;
     for (unsigned i = 0; i < r->sp; i++)
