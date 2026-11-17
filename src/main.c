@@ -4,7 +4,7 @@
 #include <string.h>
 
 static const Collector *lookup(const char *name) {
-    const Collector *all[] = {&mark_sweep};
+    const Collector *all[] = {&mark_sweep, &copying};
     for (size_t i = 0; i < sizeof all / sizeof all[0]; i++)
         if (!strcmp(name, all[i]->name))
             return all[i];
