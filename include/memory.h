@@ -24,7 +24,7 @@ struct Heap {
     size_t capacity, cursor, used;
 };
 
-extern const Collector mark_sweep, copying;
+extern const Collector mark_sweep, copying, reference_counting;
 bool heap_init(Heap *h, Roots *roots, const Collector *gc, size_t bytes);
 void heap_destroy(Heap *h);
 void visit_roots(Heap *h, void (*visit)(Heap *, Value *));
