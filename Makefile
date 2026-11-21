@@ -21,3 +21,20 @@ examples: $(patsubst %.asm,%.bc,$(wildcard examples/*.asm))
 
 %.bc: %.asm scripts/asm.py include/bytecode.h
 	$(PYTHON) scripts/asm.py $< -o $@
+
+.PHONY: test sanitize
+SAN = -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer
+CORE = $(filter-out src/main.c,$(SRC))
+
+test: all
+	mkdir -p build
+	$(CC) $(CPPFLAGS) $(WARN) $(CFLAGS) tests/heap.c $(CORE) -o build/heap-test
+	./build/heap-test
+	$(PYTHON) tests/test_vm.py
+
+sanitize:
+	mkdir -p build
+	$(CC) $(CPPFLAGS) $(WARN) $(SAN) $(SRC) -o vm-san
+	$(CC) $(CPPFLAGS) $(WARN) $(SAN) tests/heap.c $(CORE) -o build/heap-san
+	./build/heap-san
+	VM=./vm-san $(PYTHON) tests/test_vm.py
