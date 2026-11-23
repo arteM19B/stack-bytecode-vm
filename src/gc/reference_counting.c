@@ -17,13 +17,22 @@ static void cascade(Heap *h, Object *pending) {
 }
 
 static void write_ref(Heap *h, Value *slot, Value value) {
+    Metrics *m = h->metrics;
+    uint64_t start = m ? now_ns() : 0;
     Value old = *slot;
     // Сначала удерживаем новое значение. Оно может быть полем старого объекта.
     if (value.type == V_OBJ)
         value.obj->refs++;
     *slot = value;
-    if (old.type == V_OBJ && --old.obj->refs == 0)
+    bool release = old.type == V_OBJ && --old.obj->refs == 0;
+    if (m)
+        m->rc_ns += now_ns() - start;
+    if (release) {
+        start = m ? now_ns() : 0;
         cascade(h, old.obj);
+        if (m)
+            record_pause(m, now_ns() - start);
+    }
 }
 
 const Collector reference_counting = {.name = "ref-counting", .write = write_ref};

@@ -2,7 +2,7 @@ CC ?= cc
 PYTHON ?= python3
 CFLAGS ?= -O2
 WARN = -std=c17 -Wall -Wextra -Wpedantic -Werror
-CPPFLAGS += -Iinclude -D_POSIX_C_SOURCE=200809L
+CPPFLAGS += -Iinclude -D_POSIX_C_SOURCE=200809L -D_DARWIN_C_SOURCE
 SRC = $(wildcard src/*.c src/gc/*.c)
 HEADERS = $(wildcard include/*.h)
 

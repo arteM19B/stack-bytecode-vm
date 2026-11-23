@@ -10,8 +10,12 @@ void visit_roots(Heap *h, void (*visit)(Heap *, Value *)) {
 }
 
 void collect(Heap *h) {
-    if (h->gc->collect)
-        h->gc->collect(h);
+    if (!h->gc->collect)
+        return;
+    uint64_t start = h->metrics ? now_ns() : 0;
+    h->gc->collect(h);
+    if (h->metrics)
+        record_pause(h->metrics, now_ns() - start);
 }
 
 bool heap_init(Heap *h, Roots *roots, const Collector *gc, size_t bytes) {
@@ -37,6 +41,8 @@ void recycle(Heap *h, Object *obj) {
 Object *allocate(Heap *h) {
     if (h->used == h->capacity)
         collect(h);
+    Metrics *m = h->metrics;
+    uint64_t start = m ? now_ns() : 0;
     Object *obj = h->available;
     if (obj)
         h->available = obj->next;
@@ -46,5 +52,11 @@ Object *allocate(Heap *h) {
         return NULL;
     *obj = (Object){.state = WHITE};
     h->used++;
+    if (m) {
+        m->alloc_ns += now_ns() - start;
+        m->created++;
+        if (h->used > m->peak)
+            m->peak = h->used;
+    }
     return obj;
 }

@@ -1,5 +1,7 @@
 #include "memory.h"
+#include <inttypes.h>
 #include <stdio.h>
+#include <stdlib.h>
 
 static void drop(Heap *h, Roots *r) {
     assign(h, &r->stack[--r->sp], (Value){0});
@@ -49,6 +51,8 @@ static const char *binary(Op op, Value l, Value r, Value *out) {
 static const char *run(const Program *p, Roots *r, Heap *h, unsigned *ip) {
     Value *s = r->stack;
     while (*ip < p->count) {
+        if (h->metrics)
+            h->metrics->instructions++;
         Instruction ins = p->code[(*ip)++];
         unsigned a = ins.arg, n = r->sp;
         Value result;
@@ -156,7 +160,7 @@ static const char *run(const Program *p, Roots *r, Heap *h, unsigned *ip) {
     return "missing HALT";
 }
 
-bool execute(const Program *p, const Collector *gc, size_t bytes) {
+bool execute(const Program *p, const Collector *gc, size_t bytes, Report report) {
     Roots roots = {0};
     Heap heap;
     if (!heap_init(&heap, &roots, gc, bytes)) {
@@ -164,10 +168,19 @@ bool execute(const Program *p, const Collector *gc, size_t bytes) {
         return false;
     }
 
+    Metrics metrics = {0};
+    if (report.csv)
+        heap.metrics = &metrics;
     unsigned ip = 0;
+    uint64_t start = now_ns();
     const char *error = run(p, &roots, &heap, &ip);
+    uint64_t elapsed = now_ns() - start;
+    if (report.time_only)
+        fprintf(stderr, "%" PRIu64 ",%" PRIu64 "\n", elapsed, peak_rss());
+    bool saved = !report.csv || export_metrics(&heap, report, elapsed, !error);
+    free(metrics.samples);
     heap_destroy(&heap);
     if (error)
         fprintf(stderr, "instruction %u: %s\n", ip ? ip - 1 : 0, error);
-    return !error;
+    return !error && saved;
 }

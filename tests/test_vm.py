@@ -1,3 +1,4 @@
+import csv
 import os
 from pathlib import Path
 import subprocess
@@ -68,6 +69,30 @@ class TestVM(unittest.TestCase):
             ("CONST 999999;DUP;MUL", "integer overflow"), ("NIL", "missing HALT")
         ]:
             self.check(code, error=error)
+
+    def test_metrics(self):
+        code = assemble("NEW\nPOP\n" * 300 + "GC\nHALT")
+        for mode in MODES:
+            with tempfile.TemporaryDirectory() as d:
+                out, hist = Path(d, "m.csv"), Path(d, "p.csv")
+                r = invoke(code, "--gc=" + mode, "--heap-size=960",
+                           f"--csv={out}", f"--pauses={hist}")
+                self.assertEqual(r.returncode, 0, r.stderr)
+                m = next(csv.DictReader(out.read_text().splitlines()))
+                samples = [int(x["ns"]) for x in csv.DictReader(hist.read_text().splitlines())
+                           for _ in range(int(x["count"]))]
+                self.assertEqual(int(m["instructions"]), 602)
+                self.assertEqual(int(m["freed"]), 300)
+                self.assertEqual(int(m["reserved_bytes"]), 960)
+                self.assertEqual(int(m["pause_count"]), len(samples))
+                self.assertEqual(int(m["p95_ns"]), samples[(len(samples)*95-1)//100])
+                self.assertEqual(int(m["max_ns"]), samples[-1])
+                self.assertEqual(int(m["stw_ns"]) + int(m["cascade_ns"]), sum(samples))
+                if mode == "ref-counting":
+                    self.assertEqual(int(m["cascades"]), 300)
+                    self.assertEqual(int(m["collections"]), 0)
+                else:
+                    self.assertEqual(int(m["collections"]), 30 if mode == "copying" else 15)
 
     def test_loader(self):
         data = assemble("CONST 1\nHALT")

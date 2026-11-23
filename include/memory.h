@@ -1,5 +1,6 @@
 #ifndef MEMORY_H
 #define MEMORY_H
+#include "metrics.h"
 #include "vm.h"
 
 struct Object {
@@ -20,6 +21,7 @@ typedef struct {
 struct Heap {
     const Collector *gc;
     Roots *roots;
+    Metrics *metrics;
     Object *arena, *space, *available, *gray;
     size_t capacity, cursor, used;
 };
@@ -37,5 +39,6 @@ static inline void assign(Heap *h, Value *slot, Value value) {
     else
         *slot = value;
 }
-bool execute(const Program *program, const Collector *gc, size_t bytes);
+bool export_metrics(Heap *h, Report report, uint64_t elapsed, bool ok);
+bool execute(const Program *program, const Collector *gc, size_t bytes, Report report);
 #endif
