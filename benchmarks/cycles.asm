@@ -1,0 +1,41 @@
+# 4000 взаимных пар A <-> B и 40 временных объектов на пару.
+CONST 4000
+outer:
+NEW
+STORE 0
+NEW
+STORE 1
+LOAD 0
+LOAD 1
+SET 0
+LOAD 1
+LOAD 0
+SET 1
+NIL
+STORE 0
+NIL
+STORE 1
+CONST 40
+inner:
+NEW
+POP
+CONST 1
+SUB
+DUP
+CONST 0
+GT
+JZ next
+JMP inner
+next:
+POP
+CONST 1
+SUB
+DUP
+CONST 0
+GT
+JZ done
+JMP outer
+done:
+GC
+PRINT
+HALT

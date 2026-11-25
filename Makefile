@@ -38,3 +38,7 @@ sanitize:
 	$(CC) $(CPPFLAGS) $(WARN) $(SAN) tests/heap.c $(CORE) -o build/heap-san
 	./build/heap-san
 	VM=./vm-san $(PYTHON) tests/test_vm.py
+
+.PHONY: bench
+bench: vm $(patsubst %.asm,%.bc,$(wildcard benchmarks/*.asm))
+	$(PYTHON) scripts/bench.py

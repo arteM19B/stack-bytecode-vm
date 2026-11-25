@@ -1,0 +1,30 @@
+# 600000 замен поля с чередованием двух целей.
+NEW
+STORE 0
+NEW
+STORE 1
+NEW
+STORE 2
+CONST 300000
+loop:
+LOAD 0
+LOAD 1
+SET 0
+LOAD 0
+LOAD 2
+SET 0
+CONST 1
+SUB
+DUP
+CONST 0
+GT
+JZ done
+JMP loop
+done:
+POP
+LOAD 0
+GET 0
+LOAD 2
+EQ
+PRINT
+HALT
