@@ -42,3 +42,7 @@ sanitize:
 .PHONY: bench
 bench: vm $(patsubst %.asm,%.bc,$(wildcard benchmarks/*.asm))
 	$(PYTHON) scripts/bench.py
+
+.PHONY: plots
+plots:
+	$(PYTHON) scripts/plot.py
