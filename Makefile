@@ -46,3 +46,11 @@ bench: vm $(patsubst %.asm,%.bc,$(wildcard benchmarks/*.asm))
 .PHONY: plots
 plots:
 	$(PYTHON) scripts/plot.py
+
+.PHONY: demo
+demo: vm benchmarks/cycles.bc
+	@$(PYTHON) scripts/demo.py
+
+.PHONY: mark-sweep copying ref-counting
+mark-sweep copying ref-counting: vm benchmarks/cycles.bc
+	@$(PYTHON) scripts/demo.py $@
